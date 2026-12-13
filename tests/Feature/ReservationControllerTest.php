@@ -263,6 +263,8 @@ class ReservationControllerTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Guest Reservations')
+            ->assertSee('Reference')
+            ->assertSee('reservation-1')
             ->assertSee('Ava Guest')
             ->assertSee('Update');
     }
@@ -508,6 +510,8 @@ class ReservationControllerTest extends TestCase
         ])->get('/admin/reservations');
 
         $response->assertOk()
+            ->assertSee('Reference')
+            ->assertSee('reservation-1')
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
             ->assertDontSee('<script>alert(1)</script>', false);
     }

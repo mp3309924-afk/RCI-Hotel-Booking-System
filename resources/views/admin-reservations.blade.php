@@ -14,6 +14,7 @@
                 <table class="staff-table">
                     <thead>
                         <tr>
+                            <th>Reference</th>
                             <th>Guest</th>
                             <th>Email</th>
                             <th>Contact</th>
@@ -29,6 +30,7 @@
                     <tbody>
                         @foreach ($reservations as $reservation)
                             <tr>
+                                <td>{{ $reservation['id'] ?? '-' }}</td>
                                 <td>{{ $reservation['guestName'] ?? 'Unknown guest' }}</td>
                                 <td>{{ $reservation['email'] ?? '-' }}</td>
                                 <td>{{ $reservation['contact'] ?? '-' }}</td>
