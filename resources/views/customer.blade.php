@@ -36,6 +36,31 @@
             <a href="#booking" class="btn">Reserve Your Stay</a>
         </section>
 
+        <section id="tracking" class="card">
+            <h2>Track Your Reservation</h2>
+
+            @if ($errors->has('reference'))
+                <div class="notice notice--error" role="alert">{{ $errors->first('reference') }}</div>
+            @endif
+
+            <form method="POST" action="{{ route('reservations.track') }}">
+                @csrf
+                <label for="reservation-reference">Reference Number</label>
+                <input id="reservation-reference" type="text" name="reference" value="{{ old('reference') }}" required>
+                <button type="submit">View Reservation</button>
+            </form>
+
+            @isset($trackedReservation)
+                <div class="notice notice--success" role="status">
+                    <p><strong>Reference:</strong> {{ $trackedReservation['id'] }}</p>
+                    <p><strong>Status:</strong> {{ $trackedReservation['status'] ?? 'Pending' }}</p>
+                    <p><strong>Guest:</strong> {{ $trackedReservation['guestName'] }}</p>
+                    <p><strong>Room:</strong> {{ $trackedReservation['roomType'] }}</p>
+                    <p><strong>Stay:</strong> {{ $trackedReservation['checkIn'] }} to {{ $trackedReservation['checkOut'] }}</p>
+                </div>
+            @endisset
+        </section>
+
         <section id="rooms">
             <h2>Our Rooms</h2>
 
@@ -84,6 +109,11 @@
 
             @if (session('success'))
                 <div class="notice notice--success" role="status">{{ session('success') }}</div>
+            @endif
+            @if (session('reservationReference'))
+                <div class="notice notice--success" role="status">
+                    <strong>Reference number:</strong> {{ session('reservationReference') }}
+                </div>
             @endif
 
             @if ($errors->any())

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\PrivateJsonStore;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -24,6 +25,81 @@ class ReservationControllerTest extends TestCase
         );
         $this->assertCount(1, $reservations);
         $this->assertSame('Ava Guest', $reservations[0]['guestName']);
+        $this->assertNotEmpty($reservations[0]['id']);
+        $response->assertSessionHas('reservationReference', $reservations[0]['id']);
+    }
+
+    public function test_guest_can_track_a_reservation_by_reference_number(): void
+    {
+        Storage::fake('local');
+        $this->seedReservations([[
+            'id' => 'reference-123',
+            'guestName' => 'Ava Guest',
+            'email' => 'ava@example.test',
+            'contact' => '555-0101',
+            'roomType' => 'Standard',
+            'checkIn' => '2027-01-10',
+            'checkOut' => '2027-01-12',
+            'guests' => 2,
+            'status' => 'Confirmed',
+        ]]);
+
+        $response = $this->post('/reservations/track', ['reference' => 'reference-123']);
+
+        $response->assertOk()
+            ->assertSee('reference-123')
+            ->assertSee('Confirmed')
+            ->assertSee('Ava Guest');
+    }
+
+    public function test_guest_reservation_lookup_rejects_unknown_reference(): void
+    {
+        Storage::fake('local');
+
+        $response = $this->from('/')->post('/reservations/track', ['reference' => 'missing-reference']);
+
+        $response->assertRedirect('/')
+            ->assertSessionHasErrors('reference');
+    }
+
+    public function test_duplicate_active_booking_is_rejected(): void
+    {
+        Storage::fake('local');
+        $this->travelTo(now()->startOfDay());
+        $this->seedReservations([[
+            'id' => 'reservation-1',
+            'guestName' => 'Ava Guest',
+            'email' => 'ava@example.test',
+            'contact' => '555-0101',
+            'roomType' => 'Standard',
+            'checkIn' => now()->addDay()->toDateString(),
+            'checkOut' => now()->addDays(3)->toDateString(),
+            'guests' => 2,
+            'status' => 'Pending',
+        ]]);
+
+        $response = $this->from('/')->post('/booking', $this->validReservation());
+
+        $response->assertRedirect('/')
+            ->assertSessionHasErrors('email');
+        $this->assertCount(1, json_decode(
+            Storage::disk('local')->get('reservations.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        ));
+    }
+
+    public function test_private_json_store_reports_json_write_encoding_failures(): void
+    {
+        Storage::fake('local');
+        $store = app(PrivateJsonStore::class);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Unable to encode private data file [test.json].');
+
+        $store->update('test.json', static function (array &$data): void {
+            $data[] = "\xB1";
+        });
     }
 
     public function test_guest_booking_is_rejected_when_all_rooms_are_reserved_for_overlapping_dates(): void

@@ -40,6 +40,17 @@ class ReservationStore
         return $reservations;
     }
 
+    public function findById(string $reservationId): ?array
+    {
+        foreach ($this->all() as $reservation) {
+            if (($reservation['id'] ?? null) === $reservationId) {
+                return $reservation;
+            }
+        }
+
+        return null;
+    }
+
     public function statuses(): array
     {
         return self::STATUSES;
@@ -59,6 +70,12 @@ class ReservationStore
     public function createWithinCapacity(array $attributes, array $roomCounts): array
     {
         return $this->store->update(self::FILE, function (array &$reservations) use ($attributes, $roomCounts): array {
+            if ($this->isDuplicateReservation($reservations, $attributes)) {
+                throw ValidationException::withMessages([
+                    'email' => 'A reservation already exists for these booking details.',
+                ]);
+            }
+
             $roomType = $attributes['roomType'];
             $overlappingReservations = $this->countOverlappingReservations(
                 $reservations,
@@ -230,6 +247,42 @@ class ReservationStore
         }
 
         return $count;
+    }
+
+    private function isDuplicateReservation(array $reservations, array $attributes): bool
+    {
+        foreach ($reservations as $reservation) {
+            if (
+                in_array($reservation['status'] ?? 'Pending', ['Cancelled', 'Checked Out'], true)
+                || strtolower((string) ($reservation['email'] ?? '')) !== strtolower((string) $attributes['email'])
+            ) {
+                continue;
+            }
+
+            $matchingFields = [
+                'guestName',
+                'contact',
+                'roomType',
+                'checkIn',
+                'checkOut',
+                'guests',
+            ];
+
+            $matches = true;
+
+            foreach ($matchingFields as $field) {
+                if (($reservation[$field] ?? null) != ($attributes[$field] ?? null)) {
+                    $matches = false;
+                    break;
+                }
+            }
+
+            if ($matches) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function stayDates(array $reservation): array

@@ -3,15 +3,37 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreReservationRequest;
+use App\Services\PrivateJsonStore;
 use App\Services\ReservationStore;
 use App\Services\RoomAvailabilityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ReservationController extends Controller
 {
+    public function track(Request $request, ReservationStore $reservations): View
+    {
+        $validated = $request->validate([
+            'reference' => ['required', 'string', 'min:1', 'max:100'],
+        ]);
+
+        $reservation = $reservations->findById(trim($validated['reference']));
+
+        if ($reservation === null) {
+            throw ValidationException::withMessages([
+                'reference' => 'No reservation was found with that reference number.',
+            ]);
+        }
+
+        return view('customer', [
+            'roomPrices' => app(PrivateJsonStore::class)->read('room-prices.json'),
+            'trackedReservation' => $reservation,
+        ]);
+    }
+
     public function adminIndex(ReservationStore $reservations): View
     {
         return view('admin-reservations', [

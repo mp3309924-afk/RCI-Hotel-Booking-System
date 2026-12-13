@@ -12,9 +12,10 @@ class BookingController extends Controller
         StoreReservationRequest $request,
         RoomAvailabilityService $availability,
     ): RedirectResponse {
-        $availability->reserve($request->validated());
+        $reservation = $availability->reserve($request->validated());
 
         return redirect()->route('customer.home')
-            ->with('success', 'Your reservation has been submitted successfully!');
+            ->with('success', 'Your reservation has been submitted successfully!')
+            ->with('reservationReference', $reservation['id']);
     }
 }

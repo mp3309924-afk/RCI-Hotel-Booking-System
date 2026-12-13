@@ -22,6 +22,8 @@ Route::get('/', function (PrivateJsonStore $store) {
 
 Route::post('/booking', [BookingController::class, 'store'])
     ->name('booking.store');
+Route::post('/reservations/track', [ReservationController::class, 'track'])
+    ->name('reservations.track');
 
 Route::middleware(['staff.role:admin'])->group(function () {
     Route::get('/admin', function () {
